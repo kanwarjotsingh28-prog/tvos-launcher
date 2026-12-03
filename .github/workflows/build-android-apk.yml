@@ -1,0 +1,66 @@
+name: Build Fastway Android TV APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build TVOS web bundle
+        run: |
+          npm ci
+          npm run build
+          rm -rf android-tv/app/src/main/assets/www
+          mkdir -p android-tv/app/src/main/assets/www
+          cp -r dist/* android-tv/app/src/main/assets/www/
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Android TV Debug APK
+        working-directory: android-tv
+        run: gradle assembleDebug --no-daemon
+
+      - name: Copy APK for release
+        run: cp android-tv/app/build/outputs/apk/debug/app-debug.apk tvos-fastway-launcher.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvos-fastway-launcher-apk
+          path: tvos-fastway-launcher.apk
+
+      - name: Publish Public Release APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: tvOS Launcher (Fastway IPTV & Android TV)
+          draft: false
+          prerelease: false
+          files: tvos-fastway-launcher.apk
