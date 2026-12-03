@@ -1,142 +1,103 @@
 package com.tvos.launcher
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.view.KeyEvent
-import android.view.View
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.webkit.WebViewAssetLoader
-import org.json.JSONObject
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
-    private lateinit var webView: WebView
-    private lateinit var tvBridge: TvBridge
     private lateinit var displayManager: DisplayManager
+    private var displayInfoState by mutableStateOf(TvDisplayInfo(1920, 1080, 60, "1080p FHD"))
+    private var scaleModeState by mutableStateOf(ResolutionScaleMode.AUTO)
+    private var menuTriggerCount by mutableIntStateOf(0)
 
     private val displayListener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = pushDisplayMetricsToJs()
-        override fun onDisplayRemoved(displayId: Int) = pushDisplayMetricsToJs()
-        override fun onDisplayChanged(displayId: Int) = pushDisplayMetricsToJs()
+        override fun onDisplayAdded(displayId: Int) = refreshDisplayMetrics()
+        override fun onDisplayRemoved(displayId: Int) = refreshDisplayMetrics()
+        override fun onDisplayChanged(displayId: Int) = refreshDisplayMetrics()
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enableImmersiveTvMode()
 
-        tvBridge = TvBridge(this)
         displayManager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         displayManager.registerDisplayListener(displayListener, null)
+        refreshDisplayMetrics()
 
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
+        setContent {
+            val metrics = resources.displayMetrics
+            val screenWidthPx = metrics.widthPixels.toFloat().coerceAtLeast(640f)
+            val screenHeightPx = metrics.heightPixels.toFloat().coerceAtLeast(360f)
 
-        webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#07080C"))
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            isFocusable = true
-            isFocusableInTouchMode = true
-            requestFocus()
+            // Reference TV viewport: 1120dp × 630dp (so 720p, 1080p, 4K all scale identically)
+            val autoDensity = minOf(screenWidthPx / 1120f, screenHeightPx / 630f)
+            val targetDensity = when (scaleModeState) {
+                ResolutionScaleMode.AUTO -> autoDensity
+                ResolutionScaleMode.HD_720 -> minOf(screenWidthPx / 1020f, screenHeightPx / 574f)
+                ResolutionScaleMode.FHD_1080 -> minOf(screenWidthPx / 1120f, screenHeightPx / 630f)
+                ResolutionScaleMode.UHD_4K -> minOf(screenWidthPx / 1280f, screenHeightPx / 720f)
+            }.coerceIn(0.6f, 4.5f)
 
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                databaseEnabled = true
-                useWideViewPort = true
-                loadWithOverviewMode = true
-                mediaPlaybackRequiresUserGesture = false
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            }
-
-            addJavascriptInterface(tvBridge, "AndroidTVBridge")
-
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
-                }
-
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    super.onPageFinished(view, url)
-                    pushDisplayMetricsToJs()
-                }
+            val currentDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = targetDensity,
+                    fontScale = currentDensity.fontScale.coerceIn(0.95f, 1.05f),
+                ),
+            ) {
+                TvOSHomeScreen(
+                    displayInfo = displayInfoState,
+                    scaleMode = scaleModeState,
+                    onScaleModeChange = { scaleModeState = it },
+                    menuTriggerCount = menuTriggerCount,
+                )
             }
         }
-
-        setContentView(webView)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
     }
 
     override fun onResume() {
         super.onResume()
         enableImmersiveTvMode()
-        pushDisplayMetricsToJs()
+        refreshDisplayMetrics()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        pushDisplayMetricsToJs()
+        refreshDisplayMetrics()
     }
 
     override fun onDestroy() {
         displayManager.unregisterDisplayListener(displayListener)
-        webView.destroy()
         super.onDestroy()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            val jsKey = when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"
-                KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"
-                KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"
-                KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "Enter"
-                KeyEvent.KEYCODE_BACK -> "Escape"
-                KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> "c"
-                KeyEvent.KEYCODE_HOME -> "h"
-                else -> null
-            }
-
-            if (jsKey != null) {
-                val safeKey = JSONObject.quote(jsKey)
-                webView.evaluateJavascript(
-                    "window.dispatchEvent(new KeyboardEvent('keydown', { key: $safeKey, bubbles: true }));",
-                    null
-                )
-                return true
-            }
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO) {
+            menuTriggerCount += 1
+            return true
         }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyDown(keyCode, event)
     }
 
-    private fun pushDisplayMetricsToJs() {
-        if (!::webView.isInitialized) return
-        val infoJson = JSONObject.quote(tvBridge.getDisplayInfo())
-        webView.post {
-            webView.evaluateJavascript(
-                "if (window.onAndroidDisplayChanged) { window.onAndroidDisplayChanged($infoJson); }",
-                null
-            )
-        }
+    private fun refreshDisplayMetrics() {
+        displayInfoState = AppRepository.getDisplayInfo(this)
     }
 
     private fun enableImmersiveTvMode() {

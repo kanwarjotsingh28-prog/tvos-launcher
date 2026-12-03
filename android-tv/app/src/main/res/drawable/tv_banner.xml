@@ -1,21 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep Obsidian TV Background -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
             <gradient
-                android:angle="135"
-                android:startColor="#0F172A"
-                android:centerColor="#1E293B"
-                android:endColor="#0369A1" />
-            <corners android:radius="16dp" />
-        </shape>
-    </item>
-    <item android:gravity="center">
-        <shape android:shape="rectangle">
-            <size android:width="180dp" android:height="64dp" />
-            <solid android:color="#22FFFFFF" />
-            <corners android:radius="20dp" />
-            <stroke android:width="1.5dp" android:color="#66FFFFFF" />
-        </shape>
-    </item>
-</layer-list>
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF090D16" />
+                <item android:offset="0.55" android:color="#FF151E32" />
+                <item android:offset="1" android:color="#FF05070B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Cyan Aura -->
+    <path android:pathData="M60,0h260v180h-260z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="240"
+                android:centerY="45"
+                android:gradientRadius="160"
+                android:type="radial">
+                <item android:offset="0" android:color="#4D38BDF8" />
+                <item android:offset="0.6" android:color="#1A6366F1" />
+                <item android:offset="1" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top-right Frosted Time Pill preview -->
+    <path
+        android:pathData="M238,20 C238,15.6 241.6,12 246,12 L292,12 C296.4,12 300,15.6 300,20 C300,24.4 296.4,28 292,28 L246,28 C241.6,28 238,24.4 238,20 Z"
+        android:fillColor="#26FFFFFF"
+        android:strokeWidth="0.8"
+        android:strokeColor="#66FFFFFF" />
+    <path
+        android:pathData="M286,20 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"
+        android:fillColor="#FF38BDF8" />
+
+    <!-- Two Top-Shelf Hero Cards -->
+    <path
+        android:pathData="M24,46 C24,41 28,37 33,37 L150,37 C155,37 159,41 159,46 L159,106 C159,111 155,115 150,115 L33,115 C28,115 24,111 24,106 Z"
+        android:strokeWidth="0.8"
+        android:strokeColor="#44FFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="37"
+                android:endX="159"
+                android:endY="115"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF2F342D" />
+                <item android:offset="1" android:color="#FF141614" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M168,46 C168,41 172,37 177,37 L292,37 C297,37 301,41 301,46 L301,106 C301,111 297,115 292,115 L177,115 C172,115 168,111 168,106 Z"
+        android:strokeWidth="0.8"
+        android:strokeColor="#44FFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="168"
+                android:startY="37"
+                android:endX="301"
+                android:endY="115"
+                android:type="linear">
+                <item android:offset="0" android:color="#FFC095BA" />
+                <item android:offset="1" android:color="#FF3A2444" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bottom Liquid Glass Dock -->
+    <path
+        android:pathData="M24,137 C24,130.4 29.4,125 36,125 L284,125 C290.6,125 296,130.4 296,137 L296,154 C296,160.6 290.6,166 284,166 L36,166 C29.4,166 24,160.6 24,154 Z"
+        android:fillColor="#33FFFFFF"
+        android:strokeWidth="1"
+        android:strokeColor="#77FFFFFF" />
+
+    <!-- 6 Mini Dock App Cards -->
+    <path android:pathData="M36,135 h34 a4,4 0 0 1 4,4 v13 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-13 a4,4 0 0 1 4,-4 z" android:fillColor="#FFF8FAFC" />
+    <path android:pathData="M80,135 h34 a4,4 0 0 1 4,4 v13 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-13 a4,4 0 0 1 4,-4 z" android:fillColor="#FF171D2F" />
+    <path android:pathData="M124,132 h38 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-38 a5,5 0 0 1 -5,-5 v-16 a5,5 0 0 1 5,-5 z" android:fillColor="#FF09090B" android:strokeWidth="1.4" android:strokeColor="#FFFFFFFF" />
+    <path android:pathData="M172,135 h34 a4,4 0 0 1 4,4 v13 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-13 a4,4 0 0 1 4,-4 z" android:fillColor="#FF0066CC" />
+    <path android:pathData="M216,135 h34 a4,4 0 0 1 4,4 v13 a4,4 0 0 1 -4,4 h-34 a4,4 0 0 1 -4,-4 v-13 a4,4 0 0 1 4,-4 z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M260,135 h24 a4,4 0 0 1 4,4 v13 a4,4 0 0 1 -4,4 h-24 a4,4 0 0 1 -4,-4 v-13 a4,4 0 0 1 4,-4 z" android:fillColor="#FF4B5563" />
+
+</vector>
